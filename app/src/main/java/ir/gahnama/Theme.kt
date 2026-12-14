@@ -53,18 +53,32 @@ val Palettes = listOf(
 
 val LocalDark = compositionLocalOf { false }
 
-/** سطح شیشه‌ای: سفید نیمه‌شفاف با لبهٔ ظریف */
-@Composable fun glassFill() = if (LocalDark.current) Color.White.copy(alpha = 0.07f) else Color.White.copy(alpha = 0.62f)
-@Composable fun glassStroke() = if (LocalDark.current) Color.White.copy(alpha = 0.14f) else MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
+/** سطح شیشه‌ای: سفید نیمه‌شفاف (خوانا) با لبهٔ ظریف */
+@Composable fun glassFill() = if (LocalDark.current) Color.White.copy(alpha = 0.07f) else Color.White.copy(alpha = 0.82f)
+@Composable fun glassStroke() = if (LocalDark.current) Color.White.copy(alpha = 0.12f) else MaterialTheme.colorScheme.primary.copy(alpha = 0.11f)
 
-/** پس‌زمینهٔ نرم با دو لکهٔ محو به رنگ تم؛ پشت کارت‌های شیشه‌ای دیده می‌شود */
+/** رنگ نشانهٔ هر مناسبت: تعطیل قرمز، ملی رنگ اصلی، مذهبی سبزآبی، جهانی آبی، شخصی کهربایی */
+@Composable
+fun evColor(e: Ev): Color {
+    val cs = MaterialTheme.colorScheme
+    val dark = LocalDark.current
+    return when {
+        e.h -> cs.error
+        e.t == 'r' -> if (dark) Color(0xFF6FCBC0) else Color(0xFF1F8A7F)
+        e.t == 'w' -> if (dark) Color(0xFF7DB4E0) else Color(0xFF3A7CA5)
+        e.t == 'p' -> if (dark) Color(0xFFE6B65C) else Color(0xFFB7791F)
+        else -> cs.primary
+    }
+}
+
+/** پس‌زمینهٔ نرم با دو لکهٔ بسیار محو به رنگ تم */
 @Composable
 fun Modifier.glassBackground(): Modifier {
     val cs = MaterialTheme.colorScheme
     val dark = LocalDark.current
     return background(cs.background).drawBehind {
-        drawRect(Brush.radialGradient(listOf(cs.primary.copy(alpha = if (dark) 0.22f else 0.20f), Color.Transparent), Offset(size.width * 0.9f, size.height * 0.06f), size.width))
-        drawRect(Brush.radialGradient(listOf(cs.secondary.copy(alpha = if (dark) 0.18f else 0.16f), Color.Transparent), Offset(size.width * 0.05f, size.height * 0.8f), size.width * 1.1f))
+        drawRect(Brush.radialGradient(listOf(cs.primary.copy(alpha = if (dark) 0.16f else 0.12f), Color.Transparent), Offset(size.width * 0.9f, size.height * 0.05f), size.width))
+        drawRect(Brush.radialGradient(listOf(cs.secondary.copy(alpha = if (dark) 0.12f else 0.09f), Color.Transparent), Offset(size.width * 0.05f, size.height * 0.85f), size.width * 1.1f))
     }
 }
 
@@ -76,23 +90,22 @@ val Vazirmatn = FontFamily(
     Font(R.font.vazirmatn_bold, FontWeight.Bold),
 )
 
-// متن‌ها عمداً درشت‌تر از پیش‌فرض‌اند (خوانایی برای همهٔ سنین)
+// مقیاس تایپ: خوانا برای همهٔ سنین، با سلسله‌مراتب روشن
 private fun typo(f: FontFamily): Typography {
     val b = Typography()
     return Typography(
-        displayLarge = b.displayLarge.copy(fontFamily = f, fontWeight = FontWeight.Bold, fontSize = 104.sp, lineHeight = 124.sp),
-        displayMedium = b.displayMedium.copy(fontFamily = f), displaySmall = b.displaySmall.copy(fontFamily = f),
+        displayLarge = b.displayLarge.copy(fontFamily = f), displayMedium = b.displayMedium.copy(fontFamily = f), displaySmall = b.displaySmall.copy(fontFamily = f),
         headlineLarge = b.headlineLarge.copy(fontFamily = f),
-        headlineMedium = b.headlineMedium.copy(fontFamily = f, fontWeight = FontWeight.SemiBold, fontSize = 26.sp, lineHeight = 36.sp),
+        headlineMedium = b.headlineMedium.copy(fontFamily = f, fontWeight = FontWeight.Bold, fontSize = 26.sp, lineHeight = 36.sp),
         headlineSmall = b.headlineSmall.copy(fontFamily = f),
-        titleLarge = b.titleLarge.copy(fontFamily = f, fontWeight = FontWeight.Bold, fontSize = 24.sp, lineHeight = 34.sp),
-        titleMedium = b.titleMedium.copy(fontFamily = f, fontWeight = FontWeight.SemiBold, fontSize = 20.sp, lineHeight = 30.sp),
+        titleLarge = b.titleLarge.copy(fontFamily = f, fontWeight = FontWeight.Bold, fontSize = 22.sp, lineHeight = 32.sp),
+        titleMedium = b.titleMedium.copy(fontFamily = f, fontWeight = FontWeight.SemiBold, fontSize = 18.sp, lineHeight = 28.sp),
         titleSmall = b.titleSmall.copy(fontFamily = f),
-        bodyLarge = b.bodyLarge.copy(fontFamily = f, fontSize = 19.sp, lineHeight = 30.sp),
-        bodyMedium = b.bodyMedium.copy(fontFamily = f, fontSize = 17.sp, lineHeight = 26.sp),
+        bodyLarge = b.bodyLarge.copy(fontFamily = f, fontSize = 17.sp, lineHeight = 27.sp),
+        bodyMedium = b.bodyMedium.copy(fontFamily = f, fontSize = 15.sp, lineHeight = 23.sp),
         bodySmall = b.bodySmall.copy(fontFamily = f),
-        labelLarge = b.labelLarge.copy(fontFamily = f, fontWeight = FontWeight.Medium, fontSize = 17.sp, lineHeight = 24.sp),
-        labelMedium = b.labelMedium.copy(fontFamily = f, fontSize = 14.sp, lineHeight = 20.sp),
+        labelLarge = b.labelLarge.copy(fontFamily = f, fontWeight = FontWeight.Medium, fontSize = 15.sp, lineHeight = 22.sp),
+        labelMedium = b.labelMedium.copy(fontFamily = f, fontSize = 13.sp, lineHeight = 19.sp),
         labelSmall = b.labelSmall.copy(fontFamily = f),
     )
 }
@@ -119,7 +132,7 @@ fun GahnamaTheme(
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl, LocalDark provides dark) {
         MaterialTheme(
             colorScheme = colors, typography = Type,
-            shapes = Shapes(small = RoundedCornerShape(12.dp), medium = RoundedCornerShape(22.dp), large = RoundedCornerShape(28.dp)),
+            shapes = Shapes(small = RoundedCornerShape(12.dp), medium = RoundedCornerShape(18.dp), large = RoundedCornerShape(24.dp)),
             content = content,
         )
     }

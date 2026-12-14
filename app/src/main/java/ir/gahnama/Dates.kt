@@ -10,7 +10,7 @@ import java.time.ZoneId
 data class YMD(val y: Int, val m: Int, val d: Int)
 data class DayInfo(val greg: LocalDate, val fa: YMD, val hijri: YMD, val weekday: String, val friday: Boolean)
 
-/** تبدیل تاریخ با ICU خود اندروید (بدون الگوریتم دستی). */
+/** شمسی و میلادی با ICU خود اندروید؛ قمری با جدول رسمی ایران (Hijri.kt) و در نبود آن ام‌القری. */
 object Dates {
     val faMonths = listOf("فروردین", "اردیبهشت", "خرداد", "تیر", "مرداد", "شهریور", "مهر", "آبان", "آذر", "دی", "بهمن", "اسفند")
     val hijriMonths = listOf("محرم", "صفر", "ربیع‌الاول", "ربیع‌الثانی", "جمادی‌الاول", "جمادی‌الثانی", "رجب", "شعبان", "رمضان", "شوال", "ذیقعده", "ذیحجه")
@@ -21,21 +21,17 @@ object Dates {
     private val zone get() = ZoneId.systemDefault()
     private fun ms(d: LocalDate) = d.atTime(12, 0).atZone(zone).toInstant().toEpochMilli()
 
-    /** hijriOffset: اصلاح اختلاف رؤیت هلال (۲- تا ۲+ روز) */
+    /** hijriOffset: اصلاح دستی روز قمری (۲- تا ۲+) */
     fun info(date: LocalDate, hijriOffset: Int = 0): DayInfo {
         val t = ms(date)
         val p = persian().apply { timeInMillis = t }
-        val h = IslamicCalendar().apply {
-            calculationType = IslamicCalendar.CalculationType.ISLAMIC_UMALQURA
-            timeInMillis = t + hijriOffset * 86_400_000L
+        val h = HijriTable.at(date.plusDays(hijriOffset.toLong())) ?: IslamicCalendar().let {
+            it.calculationType = IslamicCalendar.CalculationType.ISLAMIC_UMALQURA
+            it.timeInMillis = t + hijriOffset * 86_400_000L
+            YMD(it.get(Calendar.YEAR), it.get(Calendar.MONTH) + 1, it.get(Calendar.DAY_OF_MONTH))
         }
         val i = (p.get(Calendar.DAY_OF_WEEK) - Calendar.SATURDAY + 7) % 7
-        return DayInfo(
-            date,
-            YMD(p.get(Calendar.YEAR), p.get(Calendar.MONTH) + 1, p.get(Calendar.DAY_OF_MONTH)),
-            YMD(h.get(Calendar.YEAR), h.get(Calendar.MONTH) + 1, h.get(Calendar.DAY_OF_MONTH)),
-            weekdays[i], i == 6,
-        )
+        return DayInfo(date, YMD(p.get(Calendar.YEAR), p.get(Calendar.MONTH) + 1, p.get(Calendar.DAY_OF_MONTH)), h, weekdays[i], i == 6)
     }
 
     fun fromPersian(y: Int, m: Int, d: Int): LocalDate {

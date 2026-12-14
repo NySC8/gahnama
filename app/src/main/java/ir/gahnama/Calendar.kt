@@ -36,6 +36,8 @@ class CalendarViewModel : ViewModel() {
 
 private const val MID = 600 // صفحهٔ وسط = ماه جاری؛ ۶۰۰ ماه به هر طرف
 
+private class Cell(val d: LocalDate, val info: DayInfo, val evs: List<Ev>)
+
 /** عنوان فرعی ماه: ماه‌های میلادی و قمری که با این ماه شمسی هم‌پوشانی دارند */
 private fun span(y: Int, m: Int): String {
     val a = Dates.fromPersian(y, m, 1)
@@ -61,10 +63,10 @@ fun CalendarScreen(vm: CalendarViewModel = viewModel()) {
     var adding by remember { mutableStateOf(false) }
     val showBanner = Updater.state.let { it is Updater.S.New || it is Updater.S.Busy || it is Updater.S.Err }
 
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Column {
             AnimatedVisibility(showBanner, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
-                Column { UpdateBanner(); Spacer(Modifier.height(12.dp)) }
+                Column { UpdateBanner(); Spacer(Modifier.height(14.dp)) }
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 AnimatedContent(idx, Modifier.weight(1f), transitionSpec = { fadeIn(tween(220)) togetherWith fadeOut(tween(120)) }, label = "month") { i ->
@@ -77,18 +79,18 @@ fun CalendarScreen(vm: CalendarViewModel = viewModel()) {
                 OutlinedButton({ scope.launch { pager.animateScrollToPage(MID) }; vm.select(today) }) { Text("امروز") }
             }
         }
-        Panel(pad = 8.dp) {
+        Panel(pad = 10.dp) {
             Row(Modifier.fillMaxWidth().padding(bottom = 6.dp)) {
                 Dates.weekdays.forEachIndexed { k, w ->
                     Text(w.take(1), Modifier.weight(1f), textAlign = TextAlign.Center, color = if (k == 6) cs.error else cs.onSurfaceVariant, style = MaterialTheme.typography.labelLarge)
                 }
             }
-            HorizontalPager(state = pager, modifier = Modifier.fillMaxWidth().height(324.dp)) { p ->
+            HorizontalPager(state = pager, modifier = Modifier.fillMaxWidth().height(336.dp)) { p ->
                 val i = base + p - MID
                 MonthGrid(Math.floorDiv(i, 12), Math.floorMod(i, 12) + 1, sel, today) { vm.select(it) }
             }
         }
-        DayPanel(sel, { adding = true }) { editing = it }
+        DayCard(sel, { adding = true }) { editing = it }
     }
     if (adding || editing != null) EventDialog(editing, sel) { adding = false; editing = null }
 }
@@ -98,10 +100,10 @@ private fun MonthGrid(y: Int, m: Int, selected: LocalDate, today: LocalDate, onS
     val cs = MaterialTheme.colorScheme
     val first = remember(y, m) { Dates.firstColumn(y, m) }
     val count = remember(y, m) { Dates.monthLength(y, m) }
-    val days = remember(y, m, Prefs.offset, Prefs.world, Prefs.religious, Events.all) {
-        (1..count).map { d -> Dates.fromPersian(y, m, d).let { it to Events.forDay(it) } }
+    val cells = remember(y, m, Prefs.offset, Prefs.world, Prefs.religious, Events.all) {
+        (1..count).map { d -> Dates.fromPersian(y, m, d).let { Cell(it, Dates.info(it, Prefs.offset), Events.forDay(it)) } }
     }
-    val shape = RoundedCornerShape(14.dp)
+    val shape = RoundedCornerShape(12.dp)
     Column(Modifier.fillMaxSize()) {
         repeat(6) { r ->
             Row(Modifier.weight(1f).fillMaxWidth()) {
@@ -109,24 +111,28 @@ private fun MonthGrid(y: Int, m: Int, selected: LocalDate, today: LocalDate, onS
                     val day = r * 7 + c - first + 1
                     Box(Modifier.weight(1f).fillMaxHeight().padding(2.dp), Alignment.Center) {
                         if (day in 1..count) {
-                            val (d, evs) = days[day - 1]
-                            val isSel = d == selected
-                            val hot = c == 6 || evs.any { it.h }
+                            val cell = cells[day - 1]
+                            val isSel = cell.d == selected
+                            val hot = c == 6 || cell.evs.any { it.h }
                             // انتخاب روز با انیمیشن نرم رنگ و اندازه
                             val bg by animateColorAsState(if (isSel) cs.primary else Color.Transparent, tween(220), label = "bg")
                             val fg by animateColorAsState(when { isSel -> cs.onPrimary; hot -> cs.error; else -> cs.onBackground }, tween(220), label = "fg")
-                            val sc by androidx.compose.animation.core.animateFloatAsState(if (isSel) 1f else 0.94f, tween(220), label = "sc")
-                            Column(
+                            val sc by androidx.compose.animation.core.animateFloatAsState(if (isSel) 1f else 0.95f, tween(220), label = "sc")
+                            Box(
                                 Modifier.fillMaxSize().graphicsLayer { scaleX = sc; scaleY = sc }.clip(shape).background(bg)
-                                    .then(if (d == today && !isSel) Modifier.border(1.5.dp, cs.primary, shape) else Modifier)
-                                    .clickable { onSelect(d) },
-                                Arrangement.Center, Alignment.CenterHorizontally,
+                                    .then(if (cell.d == today && !isSel) Modifier.border(1.5.dp, cs.primary, shape) else Modifier)
+                                    .clickable { onSelect(cell.d) },
                             ) {
-                                Text(day.fa(), color = fg, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
-                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                                    Text(d.dayOfMonth.fa(), color = fg.copy(alpha = 0.6f), fontSize = 11.sp, lineHeight = 14.sp)
-                                    if (evs.isNotEmpty()) Box(Modifier.size(5.dp).clip(CircleShape).background(if (isSel) cs.onPrimary else if (hot) cs.error else cs.secondary))
+                                Column(Modifier.fillMaxSize(), Arrangement.Center, Alignment.CenterHorizontally) {
+                                    Text(day.fa(), color = fg, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
+                                    // میلادی (چپ) و قمری (راست) کوچک زیر عدد شمسی
+                                    Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp), Arrangement.SpaceBetween) {
+                                        Text(cell.d.dayOfMonth.fa(), color = fg.copy(alpha = 0.55f), fontSize = 10.sp, lineHeight = 12.sp)
+                                        if (Prefs.hijri) Text(cell.info.hijri.d.fa(), color = fg.copy(alpha = 0.55f), fontSize = 10.sp, lineHeight = 12.sp)
+                                    }
                                 }
+                                if (cell.evs.isNotEmpty())
+                                    Box(Modifier.align(Alignment.TopEnd).padding(5.dp).size(6.dp).clip(CircleShape).background(if (isSel) cs.onPrimary else evColor(cell.evs.first())))
                             }
                         }
                     }
@@ -137,34 +143,38 @@ private fun MonthGrid(y: Int, m: Int, selected: LocalDate, today: LocalDate, onS
 }
 
 @Composable
-private fun DayPanel(d: LocalDate, onAdd: () -> Unit, onEdit: (Ev) -> Unit) {
+private fun DayCard(d: LocalDate, onAdd: () -> Unit, onEdit: (Ev) -> Unit) {
     Panel(Modifier.animateContentSize()) {
-        AnimatedContent(d, transitionSpec = { fadeIn(tween(220)) togetherWith fadeOut(tween(100)) }, label = "day") { dd -> DayBody(dd, onEdit) }
-        Spacer(Modifier.height(8.dp))
-        FilledTonalButton(onAdd, Modifier.fillMaxWidth().height(52.dp)) {
-            Icon(Ic.Add, null); Spacer(Modifier.width(8.dp)); Text("افزودن مناسبت")
+        Row(verticalAlignment = Alignment.Top) {
+            AnimatedContent(d, Modifier.weight(1f), transitionSpec = { fadeIn(tween(220)) togetherWith fadeOut(tween(100)) }, label = "head") { DayHead(it) }
+            FilledTonalIconButton(onAdd) { Icon(Ic.Add, "افزودن مناسبت") }
+        }
+        Hr()
+        AnimatedContent(d, transitionSpec = { fadeIn(tween(220)) togetherWith fadeOut(tween(100)) }, label = "events") { dd -> DayEvents(dd, onEdit) }
+    }
+}
+
+@Composable
+private fun DayHead(d: LocalDate) {
+    val cs = MaterialTheme.colorScheme
+    val x = Dates.info(d, Prefs.offset)
+    val official = Events.forDay(d).any { it.h }
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        DayTile(x.fa.d.fa(), 60.dp)
+        Spacer(Modifier.width(14.dp))
+        Column {
+            Text("${x.weekday}، ${Dates.faMonths[x.fa.m - 1]} ${x.fa.y.fa()}", style = MaterialTheme.typography.titleMedium)
+            Text(listOfNotNull(x.greg.label(), if (Prefs.hijri) x.hijri.hijriLabel() else null).joinToString(" · "), color = cs.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+            if (official || x.friday) { Spacer(Modifier.height(6.dp)); Tag(if (official) "تعطیل رسمی" else "جمعه", true) }
         }
     }
 }
 
 @Composable
-private fun DayBody(d: LocalDate, onEdit: (Ev) -> Unit) {
-    val cs = MaterialTheme.colorScheme
-    val x = Dates.info(d, Prefs.offset)
+private fun DayEvents(d: LocalDate, onEdit: (Ev) -> Unit) {
     val evs = Events.forDay(d)
-    val official = evs.any { it.h }
     Column {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            DayTile(x.fa.d.fa(), 64.dp)
-            Spacer(Modifier.width(14.dp))
-            Column(Modifier.weight(1f)) {
-                Text("${x.weekday} ${Dates.faMonths[x.fa.m - 1]} ${x.fa.y.fa()}", style = MaterialTheme.typography.titleMedium)
-                Text(listOfNotNull(x.greg.label(), if (Prefs.hijri) x.hijri.hijriLabel() else null).joinToString(" · "), color = cs.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
-            }
-            if (official || x.friday) Tag(if (official) "تعطیل رسمی" else "جمعه", true)
-        }
-        Spacer(Modifier.height(8.dp))
-        if (evs.isEmpty()) Text("مناسبتی برای این روز ثبت نشده است.", color = cs.onSurfaceVariant, modifier = Modifier.padding(vertical = 8.dp))
+        if (evs.isEmpty()) Text("مناسبتی ثبت نشده است.", Modifier.padding(vertical = 10.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
         evs.forEach { e -> EventLine(e) { onEdit(e) } }
     }
 }

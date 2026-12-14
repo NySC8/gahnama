@@ -16,9 +16,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
-/** اجزای مشترک رابط کاربری (سطح شیشه‌ای، برچسب، ردیف مناسبت، چیپ و سوییچ) */
+/** اجزای مشترک رابط کاربری */
 @Composable
-fun Panel(modifier: Modifier = Modifier, pad: Dp = 18.dp, content: @Composable ColumnScope.() -> Unit) {
+fun Panel(modifier: Modifier = Modifier, pad: Dp = 16.dp, content: @Composable ColumnScope.() -> Unit) {
     Card(
         modifier.fillMaxWidth(), MaterialTheme.shapes.medium,
         // contentColor صریح: بدون آن، در تم تاریک متن‌ها سیاه می‌ماند
@@ -28,6 +28,13 @@ fun Panel(modifier: Modifier = Modifier, pad: Dp = 18.dp, content: @Composable C
         Column(Modifier.padding(pad), content = content)
     }
 }
+
+@Composable
+fun SectionTitle(text: String) =
+    Text(text, Modifier.padding(start = 4.dp, top = 12.dp, bottom = 2.dp), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelLarge)
+
+@Composable
+fun Hr() = HorizontalDivider(Modifier.padding(vertical = 6.dp), color = glassStroke())
 
 @Composable
 fun DayTile(text: String, size: Dp = 56.dp) {
@@ -40,18 +47,24 @@ fun DayTile(text: String, size: Dp = 56.dp) {
 @Composable
 fun Tag(text: String, hot: Boolean = false) {
     val cs = MaterialTheme.colorScheme
-    Box(Modifier.padding(start = 8.dp).clip(RoundedCornerShape(10.dp)).background(if (hot) cs.error.copy(alpha = 0.12f) else cs.surfaceVariant).padding(horizontal = 10.dp, vertical = 2.dp)) {
+    Box(Modifier.clip(RoundedCornerShape(8.dp)).background(if (hot) cs.error.copy(alpha = 0.12f) else cs.surfaceVariant).padding(horizontal = 10.dp, vertical = 2.dp)) {
         Text(text, style = MaterialTheme.typography.labelMedium, color = if (hot) cs.error else cs.onSurfaceVariant)
     }
 }
 
+/** ردیف مناسبت: نوار رنگی نوع مناسبت + عنوان + برچسب نوع */
 @Composable
-fun EventLine(e: Ev, onClick: (() -> Unit)? = null) = Row(
-    Modifier.fillMaxWidth().clickable(enabled = onClick != null) { onClick?.invoke() }.padding(vertical = 8.dp),
-    verticalAlignment = Alignment.CenterVertically,
-) {
-    Text(e.n, Modifier.weight(1f), color = if (e.h) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface)
-    Tag(if (e.h) "تعطیل" else e.typeName, e.h)
+fun EventLine(e: Ev, onClick: (() -> Unit)? = null) {
+    val cs = MaterialTheme.colorScheme
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable(enabled = onClick != null) { onClick?.invoke() }.padding(vertical = 9.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.width(4.dp).height(26.dp).clip(RoundedCornerShape(2.dp)).background(evColor(e)))
+        Spacer(Modifier.width(12.dp))
+        Text(e.n, Modifier.weight(1f), color = if (e.h) cs.error else cs.onSurface, style = MaterialTheme.typography.bodyLarge)
+        Text(if (e.h) "تعطیل" else e.typeName, color = if (e.h) cs.error else cs.onSurfaceVariant, style = MaterialTheme.typography.labelMedium)
+    }
 }
 
 @Composable
@@ -61,9 +74,12 @@ fun Chips(labels: List<String>, selected: Int, onSelect: (Int) -> Unit) =
     }
 
 @Composable
-fun Toggle(title: String, checked: Boolean, onChange: (Boolean) -> Unit) =
+fun Toggle(title: String, checked: Boolean, subtitle: String? = null, onChange: (Boolean) -> Unit) =
     Row(Modifier.fillMaxWidth().heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(title, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+        Column(Modifier.weight(1f).padding(end = 12.dp)) {
+            Text(title, style = MaterialTheme.typography.bodyLarge)
+            if (subtitle != null) Text(subtitle, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+        }
         Switch(checked, onChange)
     }
 
